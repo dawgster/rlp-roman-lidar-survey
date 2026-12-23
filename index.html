@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Hidden Beneath the Canopy — 472 km² LiDAR Archaeological Survey of Rheinland-Pfalz</title>
+<meta name="description" content="Open-data 1 m bare-earth LiDAR prospection across 472 km² of forested Roman and Iron Age corridors in Rheinland-Pfalz, Germany (coordinates redacted for heritage protection)." />
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel-2: #1e232d; --text: #e7eaf0;
+    --muted: #9aa4b5; --border: #2a3140; --accent: #d99b4e; --arch: #e06c53;
+    --barrow: #9b7ce8; --ctrl: #48b884;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.6;
+  }
+  header {
+    background: radial-gradient(circle at 20% 0%, #232836 0%, #0f1115 70%);
+    border-bottom: 1px solid var(--border); padding: 3.2rem 1.5rem 2.4rem;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .eyebrow {
+    text-transform: uppercase; letter-spacing: .12em; font-size: .78rem;
+    color: var(--accent); font-weight: 700; margin-bottom: .6rem;
+  }
+  h1 { margin: 0 0 .8rem; font-size: clamp(1.85rem, 3.6vw, 2.75rem); line-height: 1.15; }
+  .subtitle { color: var(--muted); max-width: 800px; font-size: 1.05rem; margin: 0 0 1.6rem; }
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: .9rem; margin-top: 1.2rem;
+  }
+  .stat {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: .95rem 1.1rem;
+  }
+  .stat b { display: block; font-size: 1.5rem; color: #fff; line-height: 1.1; }
+  .stat span { font-size: .84rem; color: var(--muted); }
+  .notice {
+    margin: 1.6rem auto 0; background: #211b15; border: 1px solid #593e22;
+    border-left: 4px solid var(--accent); border-radius: 8px; padding: .95rem 1.15rem;
+    font-size: .92rem; color: #f0dfd0;
+  }
+  .toolbar {
+    position: sticky; top: 0; z-index: 20; background: rgba(15,17,21,.92);
+    backdrop-filter: blur(8px); border-bottom: 1px solid var(--border);
+    padding: .85rem 1.5rem;
+  }
+  .filters { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; }
+  .btn {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    padding: .48rem .95rem; border-radius: 999px; cursor: pointer; font-size: .88rem;
+    font-weight: 600; transition: all .15s ease;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.active { background: var(--accent); color: #121212; border-color: var(--accent); }
+  main { padding: 2rem 1.5rem 4rem; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    overflow: hidden; margin-bottom: 2rem; box-shadow: 0 10px 30px rgba(0,0,0,.28);
+  }
+  .card.hidden { display: none; }
+  .card-head { padding: 1.25rem 1.4rem .9rem; border-bottom: 1px solid var(--border); }
+  .site-id {
+    display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--panel-2); border: 1px solid var(--border); padding: .18rem .52rem;
+    border-radius: 6px; font-size: .84rem; font-weight: 700; margin-right: .4rem;
+  }
+  .badge, .redacted-pill, .public-pill {
+    display: inline-block; padding: .18rem .6rem; border-radius: 999px;
+    font-size: .78rem; font-weight: 700; letter-spacing: .02em; margin-right: .35rem;
+  }
+  .badge-arch { background: rgba(224,108,83,.18); color: #ff9c87; border: 1px solid rgba(224,108,83,.45); }
+  .badge-barrow { background: rgba(155,124,232,.18); color: #cbb6ff; border: 1px solid rgba(155,124,232,.45); }
+  .badge-ctrl { background: rgba(72,184,132,.18); color: #83e6b8; border: 1px solid rgba(72,184,132,.45); }
+  .redacted-pill { background: rgba(217,155,78,.14); color: #f0c283; border: 1px solid rgba(217,155,78,.4); }
+  .public-pill { background: rgba(72,184,132,.12); color: #8be0b8; border: 1px solid rgba(72,184,132,.35); }
+  .card-head h2 { margin: .55rem 0 .35rem; font-size: 1.32rem; }
+  .meta { color: var(--muted); font-size: .86rem; line-height: 1.5; }
+  .meta code { background: var(--panel-2); padding: .1rem .35rem; border-radius: 4px; color: #dbe2ef; }
+  .plate-wrap { background: #ffffff; position: relative; cursor: zoom-in; }
+  .plate-wrap img { display: block; width: 100%; height: auto; }
+  .zoom-hint {
+    position: absolute; right: 12px; bottom: 10px; background: rgba(15,17,21,.78);
+    color: #fff; font-size: .74rem; padding: .24rem .55rem; border-radius: 999px;
+    pointer-events: none;
+  }
+  .card-body { padding: 1.15rem 1.4rem 1.35rem; font-size: .96rem; }
+  .card-body p { margin: 0 0 .7rem; }
+  .card-body p:last-child { margin-bottom: 0; }
+  .caveat {
+    background: var(--panel-2); border-left: 3px solid var(--accent);
+    padding: .65rem .85rem; border-radius: 6px; color: #d7deeb; font-size: .91rem;
+  }
+  .rejected {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 1.35rem 1.5rem; margin-top: 2.5rem;
+  }
+  .rejected h3 { margin-top: 0; color: var(--accent); }
+  footer {
+    border-top: 1px solid var(--border); color: var(--muted); font-size: .85rem;
+    padding: 2rem 1.5rem; text-align: center;
+  }
+  #lightbox {
+    display: none; position: fixed; inset: 0; z-index: 100; background: rgba(8,10,14,.94);
+    align-items: center; justify-content: center; flex-direction: column; padding: 1.5rem;
+    cursor: zoom-out;
+  }
+  #lightbox.open { display: flex; }
+  #lightbox img { max-width: 96vw; max-height: 88vh; border-radius: 8px; background: #fff; }
+  #lightbox-cap { color: #d8dee9; margin-top: .7rem; font-size: .92rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Open-Data Airborne LiDAR Archaeology · Rheinland-Pfalz, Germany</div>
+    <h1>Hidden Beneath the Canopy</h1>
+    <p class="subtitle">A three-phase 1 m bare-earth LiDAR (DGM1) prospection across forested Roman and Iron Age corridors around Trier (<em>Augusta Treverorum</em>), Meulenwald, Hunsrück, Zell (Mosel) / Kondelwald, and Kaiserslautern — vetted against 20 cm aerial imagery, GDKE monument registries, and 1836–1878 historic maps.</p>
+    <div class="stats">
+      <div class="stat"><b>472 km²</b><span>1 m DGM1 LiDAR scanned</span></div>
+      <div class="stat"><b>13 Leads</b><span>8 architectural/earthwork · 5 barrow groups</span></div>
+      <div class="stat"><b>8+ Controls</b><span>Blind recoveries of known Roman/Celtic sites</span></div>
+      <div class="stat"><b>6 Layers</b><span>VAT · SLRM · Profile · DOP20 · DTK25 · 1836–78</span></div>
+    </div>
+    <div class="notice">
+      <strong>Coordinate Redaction &amp; Heritage Protection Notice:</strong> To protect unexcavated archaeological sites from illegal looting and unauthorized metal detecting (<em>Sondengängen</em>, prohibited under the <em>Denkmalschutzgesetz Rheinland-Pfalz</em>), all exact coordinates and identifying local toponyms for the 13 unrecorded leads are <strong>redacted</strong> in this public report and held exclusively for reporting to <strong>GDKE Direktion Landesarchäologie</strong> (Außenstellen Trier &amp; Speyer). Only the 3 already-published validation controls retain public coordinates. Elevation &amp; map data: <code>© GeoBasis-DE / LVermGeoRP (2025), dl-de/by-2-0</code>.
+    </div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="wrap filters">
+    <button class="btn active" onclick="filterCards('all', this)">All Plates (16)</button>
+    <button class="btn" onclick="filterCards('arch', this)">Architectural &amp; Earthwork Leads (8)</button>
+    <button class="btn" onclick="filterCards('barrow', this)">Unmapped Barrow Groups (5)</button>
+    <button class="btn" onclick="filterCards('ctrl', this)">Blind Validation Controls (3)</button>
+  </div>
+</div>
+
+<main class="wrap">
+  
+    <article class="card" data-cat="arch">
+      <div class="card-head">
+        <span class="site-id">TR-01</span>
+        <span class="badge badge-arch">Top Architectural Lead</span>
+        <span class="redacted-pill">Coordinates Redacted (Held for GDKE)</span>
+        <h2>Trier-West Walled Courtyard &amp; Twin Buildings</h2>
+        <div class="meta">
+          <span>Trier-West Forested Plateau</span> ·
+          <span>Patch <code>240×240 m</code></span> ·
+          <span>Elev <code>~345 m NN</code></span>
+        </div>
+      </div>
+      <div class="plate-wrap">
+        <img src="./plates/tr_01_trier_west_courtyard.jpg" alt="TR-01 — Trier-West Walled Courtyard &amp; Twin Buildings" loading="lazy" onclick="openLightbox(this.src, this.alt)" />
+        <div class="zoom-hint">Click plate to inspect full resolution</div>
+      </div>
+      <div class="card-body">
+        <p><strong>LiDAR Signature:</strong> The sharpest unrecorded multi-building compound across all 472 km². A ~75×55 m trapezoidal perimeter wall (+0.33–0.42 m) encloses TWO parallel rectangular building foundations (~28×15 m multi-room north wing + ~24×10 m south annex) and a sunken western basin (−0.50 m) under 100% closed canopy.</p>
+        <p><strong>Archaeological Context:</strong> Completely absent from public GDKE monument layers (even though nearby WWII Westwall bunkers in the same forest are mapped in GDKE), OSM, modern DTK25, and 1843–1878 maps. Its layout mirrors a classic Roman Villa Rustica (Hofmauer + residential wing + outbuilding + cistern) or Gallo-Roman Temenos overlooking Augusta Treverorum.</p>
+        <p class="caveat"><strong>Caveat &amp; Verification:</strong> Because the surrounding hills sat on the 1938–1945 Westwall/air-defense belt, a brief non-invasive visual walk checking surface rubble (red Roman tegulae &amp; sandstone vs. reinforced concrete) is needed to distinguish a Roman estate from an unmapped WWII Flak/barracks compound.</p>
+      </div>
+    </article>
+    <article class="card" data-cat="arch">
+      <div class="card-head">
+        <span class="site-id">SITE-03</span>
+        <span class="badge badge-arch">Top Roman Villa Candidate</span>
+        <span class="redacted-pill">Coordinates Redacted (Held for GDKE)</span>
+        <h2>Meulenwald Valley-Bench Rectangular Complex</h2>
+        <div class="meta">
+          <span>Meulenwald (Trier–Eifel Hinterland)</span> ·
+          <span>Patch <code>190×190 m</code></span> ·
+          <span>Elev <code>~349 m NN</code></span>
+        </div>
+      </div>
+      <div class="plate-wrap">
+        <img src="./plates/site_03_meulenwald_villa.jpg" alt="SITE-03 — Meulenwald Valley-Bench Rectangular Complex" loading="lazy" onclick="openLightbox(this.src, this.alt)" />
+        <div class="zoom-hint">Click plate to inspect full resolution</div>
+      </div>
+      <div class="card-body">
+        <p><strong>LiDAR Signature:</strong> Crisp ~35×25 m rectangular enclosure defined by +0.30 m positive wall-rubble banks surrounding a dead-flat interior with an internal corner room partition, accompanied by two low mounds 60 m upslope.</p>
+        <p><strong>Archaeological Context:</strong> Hidden under 100% forest canopy and absent from public GDKE layers, OSM, DTK25, and 1843–1878 maps. Regional literature (Trierer Zeitschrift) records un-georeferenced Roman walls with green-painted wall plaster in this wooded sector — this feature may pinpoint that lost estate or a companion farmstead.</p>
+        <p class="caveat"><strong>Caveat &amp; Verification:</strong> Exact coordinates withheld pending verification against the internal GDKE Außenstelle Trier Ortsarchiv.</p>
+      </div>
+    </article>
+    <article class="card" data-cat="arch">
+      <div class="card-head">
+        <span class="site-id">ZL-01</span>
+        <span class="badge badge-arch">Top Mosel Architectural Lead</span>
+        <span class="redacted-pill">Coordinates Redacted (Held for GDKE)</span>
+        <h2>Middle Mosel Plateau Square Wall Foundation</h2>
+        <div class="meta">
+          <span>Middle Mosel Wooded Heights (Cochem-Zell)</span> ·
+          <span>Patch <code>140×140 m</code></span> ·
+          <span>Elev <code>~285 m NN</code></span>
+        </div>
+      </div>
+      <div class="plate-wrap">
+        <img src="./plates/zl_01_mosel_square_foundation.jpg" alt="ZL-01 — Middle Mosel Plateau Square Wall Foundation" loading="lazy" onclick="openLightbox(this.src, this.alt)" />
+        <div class="zoom-hint">Click plate to inspect full resolution</div>
+      </div>
+      <div class="card-body">
+        <p><strong>LiDAR Signature:</strong> On a dead-flat wooded hilltop overlooking a major Mosel bend (284.3–285.1 m NN across 50 m), 1 m LiDAR isolates a sharp ~16×14 m sunken rectangular cellar (−0.29 m floor) framed by a positive rubble rim (+0.12–0.29 m) with a crisp stepped entrance notch on the NW corner.</p>
+        <p><strong>Archaeological Context:</strong> Sits within an intensively settled Roman river-bend landscape famous for Constantinian stone-chamber tombs, villas, and hilltop sanctuaries, yet completely unmapped in GDKE, OSM, DTK25, and 1843–1878 maps. Strong candidate Gallo-Roman fanum cella, monumental walled Grabgarten, or watchtower.</p>
+        <p class="caveat"><strong>Caveat &amp; Verification:</strong> Alternative hypothesis to exclude visually: 20th-century forestry structure or WWII observation/Flak cellar foundation.</p>
+      </div>
+    </article>
+    <article class="card" data-cat="arch">
+      <div class="card-head">
+        <span class="site-id">ZL-02</span>
+        <span class="badge badge-arch">Roman Road Corridor Lead</span>
+        <span class="redacted-pill">Coordinates Redacted (Held for GDKE)</span>
+        <h2>Kondelwald Roman-Road Rectangular Enclosure</h2>
+        <div class="meta">
+          <span>Kondelwald (Eifel–Mosel Corridor)</span> ·
+          <span>Patch <code>220×220 m</code></span> ·
+          <span>Elev <code>~414 m NN</code></span>
+        </div>
+      </div>
+      <div class="plate-wrap">
+        <img src="./plates/zl_02_kondelwald_road_enclosure.jpg" alt="ZL-02 — Kondelwald Roman-Road Rectangular Enclosure" loading="lazy" onclick="openLightbox(this.src, this.alt)" />
+        <div class="zoom-hint">Click plate to inspect full resolution</div>
+      </div>
+      <div class="card-body">
+        <p><strong>LiDAR Signature:</strong> Razor-sharp ~45×35 m rectangular banked/ditched enclosure (+0.20–0.25 m, possible internal N–S partition) directly abutting the northern edge of a dead-straight Roman trunk road linking a known Roman thermal Vicus to the Mosel valley.</p>
+        <p><strong>Archaeological Context:</strong> 100% closed canopy, absent from GDKE, OSM, DTK25, and 1843–1878 maps, and only ~660 m from our roadside barrow line (ZL-03). Textbook roadside siting for a Roman statio, beneficiarii post, or walled farmyard.</p>
+        <p class="caveat"><strong>Caveat &amp; Verification:</strong> Primary modern alternative: 20th-century fenced forestry tree nursery (Forstpflanzgarten). Non-invasive surface check for Roman roof tiles (tegulae) vs. modern fence remnants will resolve this.</p>
+      </div>
+    </article>
+    <article class="card" data-cat="arch">
+      <div class="card-head">
+        <span class="site-id">SITE-01</span>
+        <span class="badge badge-arch">Inside Trierer Langmauer</span>
+        <span class="redacted-pill">Coordinates Redacted (Held for GDKE)</span>
+        <h2>Langmauer Promontory Terraced Enclosure</h2>
+        <div class="meta">
+          <span>Southern Meulenwald (Inside 4th-c. Trierer Langmauer)</span> ·
+          <span>Patch <code>190×190 m</code></span> ·
+          <span>Elev <code>~315 m NN</code></span>
+        </div>
+      </div>
+      <div class="plate-wrap">
+        <img src="./plates/site_01_langmauer_promontory.jpg" alt="SITE-01 — Langmauer Promontory Terraced Enclosure" loading="lazy" onclick="openLightbox(this.src, this.alt)" />
+        <div class="zoom-hint">Click plate to inspect full resolution</div>
+      </div>
+      <div class="card-body">
+        <p><strong>LiDAR Signature:</strong> Razor-sharp ~42×25 m rectangular cut-and-terraced enclosure (−0.20 to −0.50 m) with an internal transverse division perched on a secluded wooded spur.</p>
+        <p><strong>Archaeological Context:</strong> Located inside the 72 km perimeter of the 4th-century imperial Trierer Langmauer estate; completely absent from GDKE, OSM, DTK25, and 1843 maps. Candidate Roman terraced outbuilding or estate courtyard.</p>
+        <p class="caveat"><strong>Caveat &amp; Verification:</strong> Alternative: unmapped historic forestry or farm terrace.</p>
+      </div>
+    </article>
+    <article class="card" data-cat="arch">
+      <div class="card-head">
+        <span class="site-id">SITE-02</span>
+        <span class="badge badge-arch">Needs 5-Min Ground Check</span>
+        <span class="redacted-pill">Coordinates Redacted (Held for GDKE)</span>
+        <h2>Meulenwald Cellular 2×4 Multi-Room Grid</h2>
+        <div class="meta">
+          <span>Meulenwald (Trier–Eifel Hinterland)</span> ·
+          <span>Patch <code>190×190 m</code></span> ·
+          <span>Elev <code>~361 m NN</code></span>
+        </div>
+      </div>
+      <div class="plate-wrap">
+        <img src="./plates/site_02_meulenwald_grid.jpg" alt="SITE-02 — Meulenwald Cellular 2×4 Multi-Room Grid" loading="lazy" onclick="openLightbox(this.src, this.alt)" />
+        <div class="zoom-hint">Click plate to inspect full resolution</div>
+      </div>
+      <div class="card-body">
+        <p><strong>LiDAR Signature:</strong> Extraordinarily crisp ~38×22 m grid of eight ~8×8 m square chambers (+0.35–0.62 m banks, −0.20–0.34 m recessed cells) with a southern annex under 96% forest canopy.</p>
+        <p><strong>Archaeological Context:</strong> Absent from GDKE, OSM, DTK25, and 1843–1878 maps. Cellular layout resembles a Roman horreum (granary), villa wing, or roadside statio.</p>
+        <p class="caveat"><strong>Caveat &amp; Verification:</strong> Sits near a modern road and ~2 km from a former Cold War military site — must rule out 20th-century military revetments or compartmentalized forestry nursery beds.</p>
+      </div>
+    </article>
+    <article class="card" data-cat="arch">
+      <div class="card-head">
+        <span class="site-id">TR-02</span>
+        <span class="badge badge-arch">Circular Road-Corridor Earthwork</span>
+        <span class="redacted-pill">Coordinates Redacted (Held for GDKE)</span>
+        <h2>Western Hunsrück 579 m Ridge Circular Ring-Bank</h2>
+        <div class="meta">
+          <span>Western Hunsrück / Trier–Hermeskeil Corridor</span> ·
+          <span>Patch <code>200×200 m</code></span> ·
+          <span>Elev <code>~577 m NN</code></span>
+        </div>
+      </div>
+      <div class="plate-wrap">
+        <img src="./plates/tr_02_hunsrueck_ring_bank.jpg" alt="TR-02 — Western Hunsrück 579 m Ridge Circular Ring-Bank" loading="lazy" onclick="openLightbox(this.src, this.alt)" />
+        <div class="zoom-hint">Click plate to inspect full resolution</div>
+      </div>
+      <div class="card-body">
+        <p><strong>LiDAR Signature:</strong> Crisp ~35 m diameter circular earthen rampart (+0.33 m W rim, +0.85 m E rim, flat ~26 m interior, opposing breaks) perched on a commanding 579 m ridge directly beside an ancient ridgeway.</p>
+        <p><strong>Archaeological Context:</strong> Follows the ancient Trier–Hermeskeil Roman ridge road near a documented Neolithic megalithic tomb and folkloric &#x27;Römerlager&#x27; area. Absent from GDKE, OSM, DTK25, and 1843–1878 maps.</p>
+        <p class="caveat"><strong>Caveat &amp; Verification:</strong> Commanding hilltop and crisp notched earthen blast-rim also resemble a WWII heavy Flak or Freya/Würzburg radar ring emplacement.</p>
+      </div>
+    </article>
+    <article class="card" data-cat="arch">
+      <div class="card-head">
+        <span class="site-id">SITE-05</span>
+        <span class="badge badge-arch">Ausoniusstraße Corridor</span>
+        <span class="redacted-pill">Coordinates Redacted (Held for GDKE)</span>
+        <h2>Central Hunsrück Ring-Banked Earthwork</h2>
+        <div class="meta">
+          <span>Hunsrück / Ausoniusstraße Corridor (Near Belginum)</span> ·
+          <span>Patch <code>190×190 m</code></span> ·
+          <span>Elev <code>~576 m NN</code></span>
+        </div>
+      </div>
+      <div class="plate-wrap">
+        <img src="./plates/site_05_ausonius_ring.jpg" alt="SITE-05 — Central Hunsrück Ring-Banked Earthwork" loading="lazy" onclick="openLightbox(this.src, this.alt)" />
+        <div class="zoom-hint">Click plate to inspect full resolution</div>
+      </div>
+      <div class="card-body">
+        <p><strong>LiDAR Signature:</strong> Sharp ~26 m circular ring-banked earthwork (+0.75 m ring rim, −0.71 m eastern ditch) under 100% forest, distinct from a modern water tank nearby.</p>
+        <p><strong>Archaeological Context:</strong> Sits ~2 km from a major Roman road settlement (Vicus Belginum) along the Ausoniusstraße. Candidate robbed Kreisgrabenhügel (ring-ditch tumulus) or 4th-century Roman watchtower (burgus).</p>
+        <p class="caveat"><strong>Caveat &amp; Verification:</strong> Alternative: historic kiln or WWII gun pit.</p>
+      </div>
+    </article>
+    <article class="card" data-cat="barrow">
+      <div class="card-head">
+        <span class="site-id">SITE-04</span>
+        <span class="badge badge-barrow">Unmapped Barrow Cemetery</span>
+        <span class="redacted-pill">Coordinates Redacted (Held for GDKE)</span>
+        <h2>Meulenwald East Forest Necropolis (10–15 Mounds)</h2>
+        <div class="meta">
+          <span>Meulenwald (Trier–Eifel Hinterland)</span> ·
+          <span>Patch <code>190×190 m</code></span> ·
+          <span>Elev <code>~349 m NN</code></span>
+        </div>
+      </div>
+      <div class="plate-wrap">
+        <img src="./plates/site_04_meulenwald_tumuli.jpg" alt="SITE-04 — Meulenwald East Forest Necropolis (10–15 Mounds)" loading="lazy" onclick="openLightbox(this.src, this.alt)" />
+        <div class="zoom-hint">Click plate to inspect full resolution</div>
+      </div>
+      <div class="card-body">
+        <p><strong>LiDAR Signature:</strong> 10–15 unmistakable hemispherical positive burial domes (12–18 m diameter, +0.30–0.55 m high) preserved across a gentle wooded plateau.</p>
+        <p><strong>Archaeological Context:</strong> Completely absent from public GDKE layers, OSM, DTK25, and 1843–1878 maps. Morphologically identical to the confirmed DAI/Trierer Zeitschrift 24-barrow necropolis at Gindorf (SITE-06).</p>
+        <p class="caveat"><strong>Caveat &amp; Verification:</strong> Protected prehistoric/Gallo-Roman burial monuments — coordinates withheld to protect against looting; held for GDKE Trier.</p>
+      </div>
+    </article>
+    <article class="card" data-cat="barrow">
+      <div class="card-head">
+        <span class="site-id">ZL-05</span>
+        <span class="badge badge-barrow">Surviving Forested Necropolis</span>
+        <span class="redacted-pill">Coordinates Redacted (Held for GDKE)</span>
+        <h2>Northern Hunsrück Ridge 5-Mound Tumulus Row</h2>
+        <div class="meta">
+          <span>Mosel–Hunsrück Ridgeway (Cochem-Zell)</span> ·
+          <span>Patch <code>260×260 m</code></span> ·
+          <span>Elev <code>~436 m NN</code></span>
+        </div>
+      </div>
+      <div class="plate-wrap">
+        <img src="./plates/zl_05_hunsrueck_tumulus_row.jpg" alt="ZL-05 — Northern Hunsrück Ridge 5-Mound Tumulus Row" loading="lazy" onclick="openLightbox(this.src, this.alt)" />
+        <div class="zoom-hint">Click plate to inspect full resolution</div>
+      </div>
+      <div class="card-body">
+        <p><strong>LiDAR Signature:</strong> Row of 5+ intact forested circular domes (14–20 m dia., +0.35–0.61 m high) threaded by braided ancient hollow-ways on a dead-flat 436 m ridge.</p>
+        <p><strong>Archaeological Context:</strong> Regional records (KuLaDig) document extensive Iron Age/Roman barrow fields along this ridgeway — most leveled by 1930s–60s agricultural clearing. These 5+ forested mounds survived untouched outside the plowed fields.</p>
+        <p class="caveat"><strong>Caveat &amp; Verification:</strong> Absent from OSM, public GDKE WMS, and DTK25; coordinates withheld for GDKE Trier.</p>
+      </div>
+    </article>
+    <article class="card" data-cat="barrow">
+      <div class="card-head">
+        <span class="site-id">ZL-03</span>
+        <span class="badge badge-barrow">Roadside Tumuli &amp; Roman Road Bank</span>
+        <span class="redacted-pill">Coordinates Redacted (Held for GDKE)</span>
+        <h2>Kondelwald Roadside Tumulus Line &amp; Ancient Road Agger</h2>
+        <div class="meta">
+          <span>Kondelwald (Eifel–Mosel Corridor)</span> ·
+          <span>Patch <code>300×300 m</code></span> ·
+          <span>Elev <code>~413 m NN</code></span>
+        </div>
+      </div>
+      <div class="plate-wrap">
+        <img src="./plates/zl_03_kondelwald_tumuli.jpg" alt="ZL-03 — Kondelwald Roadside Tumulus Line &amp; Ancient Road Agger" loading="lazy" onclick="openLightbox(this.src, this.alt)" />
+        <div class="zoom-hint">Click plate to inspect full resolution</div>
+      </div>
+      <div class="card-body">
+        <p><strong>LiDAR Signature:</strong> Two large symmetrical circular burial mounds (16–20 m dia.) plus smaller companion domes (up to +0.67 m) aligned parallel to a straight +0.25–0.40 m linear road embankment.</p>
+        <p><strong>Archaeological Context:</strong> Located ~660 m along the same Roman trunk road as ZL-02. The straight linear embankment north of the modern forest track likely preserves an untouched stretch of the Roman road agger itself.</p>
+        <p class="caveat"><strong>Caveat &amp; Verification:</strong> 100% closed canopy; absent from GDKE, OSM, DTK25, and 1843–1878 maps.</p>
+      </div>
+    </article>
+    <article class="card" data-cat="barrow">
+      <div class="card-head">
+        <span class="site-id">KL-03</span>
+        <span class="badge badge-barrow">Monumental Forested Barrows</span>
+        <span class="redacted-pill">Coordinates Redacted (Held for GDKE)</span>
+        <h2>Northern Pfälzerwald Forested Tumuli (4–5 Mounds)</h2>
+        <div class="meta">
+          <span>Northern Pfälzerwald (Kaiserslautern District)</span> ·
+          <span>Patch <code>260×260 m</code></span> ·
+          <span>Elev <code>~342 m NN</code></span>
+        </div>
+      </div>
+      <div class="plate-wrap">
+        <img src="./plates/kl_03_pfaelzerwald_tumuli_a.jpg" alt="KL-03 — Northern Pfälzerwald Forested Tumuli (4–5 Mounds)" loading="lazy" onclick="openLightbox(this.src, this.alt)" />
+        <div class="zoom-hint">Click plate to inspect full resolution</div>
+      </div>
+      <div class="card-body">
+        <p><strong>LiDAR Signature:</strong> 4–5 textbook circular domes under 100% forest: primary west mound ~22 m dia. / +1.14 m high, east mound ~16 m / +0.92 m (with a visible central antiquarian robber-pit dimple), plus a third large mound 90 m north.</p>
+        <p><strong>Archaeological Context:</strong> Unmapped northern extension/outlier of the rich Iron Age/Roman barrow landscape facing the Celtic Donnersberg oppidum, absent from public GDKE, OSM, DTK25, and 1836–1841 maps.</p>
+        <p class="caveat"><strong>Caveat &amp; Verification:</strong> Coordinates withheld for GDKE Außenstelle Speyer.</p>
+      </div>
+    </article>
+    <article class="card" data-cat="barrow">
+      <div class="card-head">
+        <span class="site-id">KL-04</span>
+        <span class="badge badge-barrow">Monumental Barrow Group</span>
+        <span class="redacted-pill">Coordinates Redacted (Held for GDKE)</span>
+        <h2>Northern Pfälzerwald Hollow-Way Tumulus Group (3 Mounds)</h2>
+        <div class="meta">
+          <span>Northern Pfälzerwald (Kaiserslautern District)</span> ·
+          <span>Patch <code>200×200 m</code></span> ·
+          <span>Elev <code>~319 m NN</code></span>
+        </div>
+      </div>
+      <div class="plate-wrap">
+        <img src="./plates/kl_04_pfaelzerwald_tumuli_b.jpg" alt="KL-04 — Northern Pfälzerwald Hollow-Way Tumulus Group (3 Mounds)" loading="lazy" onclick="openLightbox(this.src, this.alt)" />
+        <div class="zoom-hint">Click plate to inspect full resolution</div>
+      </div>
+      <div class="card-body">
+        <p><strong>LiDAR Signature:</strong> Monumental ~20 m diameter circular dome rising +1.36 m above the forest floor, flanked to the NE by two lower companion mounds (+0.45–0.50 m) beside an old forest hollow-way.</p>
+        <p><strong>Archaeological Context:</strong> Located ~1.0 km from KL-03 and completely absent from public GDKE, OSM, DTK25, and 1836–1841 maps.</p>
+        <p class="caveat"><strong>Caveat &amp; Verification:</strong> Coordinates withheld for GDKE Außenstelle Speyer.</p>
+      </div>
+    </article>
+    <article class="card" data-cat="ctrl">
+      <div class="card-head">
+        <span class="site-id">TR-CTRL</span>
+        <span class="badge badge-ctrl">Blind Recovery · Known Roman Fort</span>
+        <span class="public-pill">Published Known Monument</span>
+        <h2>3rd-Century Roman Military Fort &#x27;Altes Lager&#x27;</h2>
+        <div class="meta">
+          <span>Liescher Berg, Wasserliesch (49.69497° N, 6.52419° E)</span> ·
+          <span>Patch <code>260×260 m</code></span> ·
+          <span>Elev <code>330 m NN</code></span>
+        </div>
+      </div>
+      <div class="plate-wrap">
+        <img src="./plates/tr_05_altes_lager_ctrl.jpg" alt="TR-CTRL — 3rd-Century Roman Military Fort &#x27;Altes Lager&#x27;" loading="lazy" onclick="openLightbox(this.src, this.alt)" />
+        <div class="zoom-hint">Click plate to inspect full resolution</div>
+      </div>
+      <div class="card-body">
+        <p><strong>LiDAR Signature:</strong> Spotted blind during the Trier sweep (18 m from OSM pin): cleanly resolves the 94×47 m stone-and-earth ramparts, gateway gap, and internal SW corner structure overlooking the Saar–Mosel confluence.</p>
+        <p><strong>Archaeological Context:</strong> Confirms pipeline sensitivity for walled Roman military fortifications under forest (alongside blind recoveries of Kleinkastell Pfarrhofen at 3 m and Fürstengrab von Thomm at 7 m).</p>
+        <p class="caveat"><strong>Caveat &amp; Verification:</strong> Published public monument (validation control).</p>
+      </div>
+    </article>
+    <article class="card" data-cat="ctrl">
+      <div class="card-head">
+        <span class="site-id">ZL-CTRL</span>
+        <span class="badge badge-ctrl">Blind Automated #1 Hit · Known Roman Villa</span>
+        <span class="public-pill">Published Known Monument</span>
+        <h2>Römervilla am Kellerberg (Kondelwald)</h2>
+        <div class="meta">
+          <span>Kondelwald (50.03310° N, 7.06194° E)</span> ·
+          <span>Patch <code>200×200 m</code></span> ·
+          <span>Elev <code>280 m NN</code></span>
+        </div>
+      </div>
+      <div class="plate-wrap">
+        <img src="./plates/zl_06_kellerberg_ctrl.jpg" alt="ZL-CTRL — Römervilla am Kellerberg (Kondelwald)" loading="lazy" onclick="openLightbox(this.src, this.alt)" />
+        <div class="zoom-hint">Click plate to inspect full resolution</div>
+      </div>
+      <div class="card-body">
+        <p><strong>LiDAR Signature:</strong> The sole strict automated villa_wall_snr hit across 64 km² of Zell landed directly on this forested Roman stone villa (+0.21–0.42 m twin wall banks under 100% canopy), 6.2 km from any OSM archaeological pin.</p>
+        <p><strong>Archaeological Context:</strong> Provides an exact local calibration signature for Roman wall-rubble foundations in Hunsrück/Eifel slate woods.</p>
+        <p class="caveat"><strong>Caveat &amp; Verification:</strong> Published public monument labeled on DTK25 (validation control).</p>
+      </div>
+    </article>
+    <article class="card" data-cat="ctrl">
+      <div class="card-head">
+        <span class="site-id">SITE-06</span>
+        <span class="badge badge-ctrl">Blind Literature Confirmation</span>
+        <span class="public-pill">Published Known Monument</span>
+        <h2>Gindorf &#x27;Großenbüsch&#x27; Barrow Necropolis</h2>
+        <div class="meta">
+          <span>Kyllwald, Bitburg-Prüm (50.02418° N, 6.65244° E)</span> ·
+          <span>Patch <code>190×190 m</code></span> ·
+          <span>Elev <code>392 m NN</code></span>
+        </div>
+      </div>
+      <div class="plate-wrap">
+        <img src="./plates/site_06_gindorf_control.jpg" alt="SITE-06 — Gindorf &#x27;Großenbüsch&#x27; Barrow Necropolis" loading="lazy" onclick="openLightbox(this.src, this.alt)" />
+        <div class="zoom-hint">Click plate to inspect full resolution</div>
+      </div>
+      <div class="card-body">
+        <p><strong>LiDAR Signature:</strong> 14–16 smooth hemispherical domes (10–18 m dia., +0.35–0.45 m) detected blind under forest despite being absent from GDKE WMS, OSM, and DTK25.</p>
+        <p><strong>Archaeological Context:</strong> Subsequent literature search confirmed it in DAI / Trierer Zeitschrift as a documented 24-barrow cemetery adjacent to a Roman settlement and 3rd/4th-c. cremation burial — independently validating SITE-04, ZL-05, and KL-03/04.</p>
+        <p class="caveat"><strong>Caveat &amp; Verification:</strong> Published monument (validation control).</p>
+      </div>
+    </article>
+
+  <section class="rejected">
+    <h3>False-Positive Discipline: Notable Lookalikes Rejected</h3>
+    <ul>
+      <li><strong>Osburger Hochwald 499 m Banked Rectangle (TR-REF):</strong> Looked like a ~95×70 m Roman marching camp, but cross-checking local trail archives identified it as a historic forestry tree nursery (<em>ehemaliger Pflanzgarten</em>).</li>
+      <li><strong>Kleiner Hausberg 443 m Summit Ring (KL-01):</strong> Mimicked a 200 m Celtic <em>Ringwall</em>, but DTK25 and elevation profiles proved it is a mapped modern forestry ring-road cut into <em>Buntsandstein</em> caprock.</li>
+      <li><strong>Kindsbach–Perlenberg Saddle Twin Basins (KL-02):</strong> Twin ~24×24 m embanked basins between late-Roman <em>Großer Berg</em> and <em>Burg Perlenberg</em> — axial stream hydrology and 1836 maps point to abandoned medieval/19th-c. twin fishponds (<em>Weiher</em>).</li>
+      <li><strong>Other filtered features:</strong> GDKE-mapped Westwall (<code>WH-LP</code>) bunkers, <em>Muschelkalk</em> karst dolines, X-shaped forestry/prospecting trenches (<code>ZL-04</code>), steep hillside quarries (<code>TR-03</code>), and Pfälzerwald charcoal platforms (<em>Meilerplatten</em>).</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Elevation &amp; map tiles: © GeoBasis-DE / LVermGeoRP (2025), dl-de/by-2-0 · Monument overlays: GDKE Rheinland-Pfalz · Full unredacted coordinates reserved for GDKE Direktion Landesarchäologie (<code>landesarchaeologie-trier@gdke.rlp.de</code> &amp; <code>landesarchaeologie-speyer@gdke.rlp.de</code>).
+  </div>
+</footer>
+
+<div id="lightbox" onclick="this.classList.remove('open')">
+  <img id="lightbox-img" src="" alt="" />
+  <div id="lightbox-cap"></div>
+</div>
+
+<script>
+function filterCards(cat, btn) {
+  document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.card').forEach(c => {
+    c.classList.toggle('hidden', cat !== 'all' && c.dataset.cat !== cat);
+  });
+}
+function openLightbox(src, alt) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox-cap').textContent = alt;
+  document.getElementById('lightbox').classList.add('open');
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('lightbox').classList.remove('open');
+});
+</script>
+</body>
+</html>
